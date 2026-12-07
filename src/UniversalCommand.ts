@@ -1034,11 +1034,17 @@ export class UniversalCommand<TInput = any, TOutput = any> {
             ],
           };
         } catch (error: any) {
+          // A refusal code (lower case id such as not_found) stays in the text so a caller can tell refusals apart.
+          // Node codes (ENOENT) and numeric codes are not refusal codes.
+          const code =
+            typeof error.code === 'string' && /^[a-z][a-z0-9_]*$/.test(error.code)
+              ? `${error.code}: `
+              : '';
           return {
             content: [
               {
                 type: 'text',
-                text: `Error: ${error.message}`,
+                text: `Error: ${code}${error.message}`,
               },
             ],
             isError: true,
