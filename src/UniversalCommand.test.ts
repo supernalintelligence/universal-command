@@ -777,6 +777,37 @@ describe('UniversalCommand', () => {
       expect(response.status).toBe(403);
     });
 
+    it('fails loud and never runs the handler or the authCheck when authCheck is given but companyAuth is not declared', async () => {
+      let handlerRan = false;
+      let authCheckRan = false;
+      const cmd = new UniversalCommand({
+        name: 'authcheck-without-company-auth-test',
+        description: 'authCheck wired, no companyAuth declared',
+        input: { parameters: [{ name: 'companySlug', type: 'string', required: true }] },
+        output: { type: 'json' },
+        api: { method: 'POST' },
+        handler: async () => {
+          handlerRan = true;
+          return { ok: true };
+        },
+      });
+
+      const route = cmd.toNextAPI({
+        authCheck: async () => {
+          authCheckRan = true;
+          return { authorized: true };
+        },
+      });
+      const response: any = await route.POST!(fakePostRequest({ companySlug: 'acme' }) as any);
+      const body = await response.json();
+
+      expect(handlerRan).toBe(false);
+      expect(authCheckRan).toBe(false);
+      expect(response.status).toBe(403);
+      expect(body.error).toContain('authcheck-without-company-auth-test');
+      expect(body.error).toContain('declares no companyAuth');
+    });
+
     it('returns the authCheck-supplied response verbatim and never runs the handler when unauthorized', async () => {
       let handlerRan = false;
       const cmd = new UniversalCommand({

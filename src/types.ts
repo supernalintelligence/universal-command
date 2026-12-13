@@ -419,7 +419,8 @@ export interface CommandSchema<TInput = any, TOutput = any> {
    * `toNextAPI()` and the `CompanyAuthCheckFn` type below). A command that
    * declares `companyAuth` but is served via a `toNextAPI()` call with no
    * `authCheck` supplied FAILS LOUD (throws `AuthorizationError`, HTTP 403) —
-   * it never silently allows the request through.
+   * it never silently allows the request through. The reverse also fails loud:
+   * an `authCheck` passed for a command with no `companyAuth` is refused (403).
    *
    * Supply `authCheck` to `toNextAPI()` so every company-scoped command is
    * authorized per request.

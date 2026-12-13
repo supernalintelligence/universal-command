@@ -724,9 +724,9 @@ export class UniversalCommand<TInput = any, TOutput = any> {
    * Generate Next.js API route handler
    *
    * `options.authCheck` is required (and enforced — see below) for any
-   * command whose schema declares `companyAuth`. It is never invoked for a
-   * command without `companyAuth` — every pre-existing `toNextAPI()` caller
-   * with no `companyAuth`/`authCheck` keeps its exact current behavior.
+   * command whose schema declares `companyAuth`. Passing `authCheck` to a
+   * command without `companyAuth` is refused (403) at request time, since the
+   * check could never run. A caller with neither keeps its current behavior.
    */
   toNextAPI(options?: { authCheck?: CompanyAuthCheckFn }): NextAPIRoute {
     const method = this.schema.api?.method || 'GET';
@@ -758,6 +758,11 @@ export class UniversalCommand<TInput = any, TOutput = any> {
               `Not authorized for company '${companySlug ?? '(none)'}'.`
             );
           }
+        } else if (options?.authCheck) {
+          // An authCheck on a command with no companyAuth would never run: refuse instead of serving unguarded.
+          throw new AuthorizationError(
+            `Command '${this.schema.name}' was given an authCheck but declares no companyAuth, so the check would never run — refusing rather than serving the route unguarded.`
+          );
         }
 
         // Build execution context — optional session pass-through (meta-harness
