@@ -760,6 +760,10 @@ export class UniversalCommand<TInput = any, TOutput = any> {
           }
         } else if (options?.authCheck) {
           // An authCheck on a command with no companyAuth would never run: refuse instead of serving unguarded.
+          // A wiring bug, not a denied caller: log it on the server so it is noticed before a user reports it.
+          console.error(
+            `[toNextAPI] wiring bug: command '${this.schema.name}' was given an authCheck but declares no companyAuth`
+          );
           throw new AuthorizationError(
             `Command '${this.schema.name}' was given an authCheck but declares no companyAuth, so the check would never run — refusing rather than serving the route unguarded.`
           );
